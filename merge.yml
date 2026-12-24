@@ -1,1 +1,46 @@
 
+name: CBT Recording Batch Merge (FFmpeg)
+
+on:
+  repository_dispatch:
+    types: [cbt-merge-batch]
+  workflow_dispatch:
+    inputs:
+      callback_base_url:
+        description: 'Base URL CBT (contoh: https://cbt.genesis.my.id)'
+        required: true
+        type: string
+      id_jadwal:
+        description: 'ID Jadwal (0 = semua jadwal di antrean)'
+        required: false
+        default: '0'
+        type: string
+
+concurrency:
+  group: cbt-merge-${{ github.event.client_payload.id_jadwal || inputs.id_jadwal || 'all' }}
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    name: Merge Recordings with FFmpeg
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+
+    steps:
+      - name: Checkout worker repo
+        uses: actions/checkout@v4
+
+      - name: Ensure FFmpeg is available
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+          ffmpeg -version | head -n 1
+
+      - name: Run batch merge worker
+        env:
+          CBT_CALLBACK_URL: ${{ github.event.client_payload.callback_base_url || inputs.callback_base_url }}
+          CBT_ID_JADWAL: ${{ github.event.client_payload.id_jadwal || inputs.id_jadwal || '0' }}
+          CBT_WEBHOOK_SECRET: ${{ secrets.CBT_WEBHOOK_SECRET }}
+        run: python3 merge_worker.py
