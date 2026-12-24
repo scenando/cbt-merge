@@ -16,7 +16,7 @@ on:
         type: string
 
 concurrency:
-  group: cbt-merge-${{ github.event.client_payload.id_jadwal || inputs.id_jadwal || 'all' }}
+  group: cbt-merge-${{ github.event.client_payload.id_jadwal || github.event.inputs.id_jadwal || 'all' }}
   cancel-in-progress: false
 
 jobs:
@@ -39,7 +39,7 @@ jobs:
 
       - name: Run batch merge worker
         env:
-          CBT_CALLBACK_URL: ${{ github.event.client_payload.callback_base_url || inputs.callback_base_url }}
-          CBT_ID_JADWAL: ${{ github.event.client_payload.id_jadwal || inputs.id_jadwal || '0' }}
+          CBT_CALLBACK_URL: ${{ github.event.client_payload.callback_base_url || github.event.inputs.callback_base_url }}
+          CBT_ID_JADWAL: ${{ github.event.client_payload.id_jadwal || github.event.inputs.id_jadwal || '0' }}
           CBT_WEBHOOK_SECRET: ${{ secrets.CBT_WEBHOOK_SECRET }}
         run: python3 merge_worker.py
